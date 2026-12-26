@@ -1,0 +1,24 @@
+workflows:
+  m2-vnc-test:
+    name: M2 VNC Quick Test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Prepare KKF_OTT.dmg and keep M2 Mac alive for VNC
+        script: |
+          if [ -f "KKF_OTT.dmg" ]; then
+            echo "Found KKF_OTT.dmg. Staging app to Desktop..."
+            hdiutil attach "KKF_OTT.dmg" -mountpoint /Volumes/KKF_OTT_Test -nobrowse -readonly -quiet
+            APP_PATH=$(find /Volumes/KKF_OTT_Test -maxdepth 1 -type d -name "*.app" | head -n 1)
+            if [ -n "$APP_PATH" ]; then
+              APP_NAME=$(basename "$APP_PATH")
+              cp -R "$APP_PATH" "$HOME/Desktop/$APP_NAME"
+              xattr -cr "$HOME/Desktop/$APP_NAME"
+              echo "Staged $APP_NAME on Desktop (quarantine cleared)."
+            fi
+            hdiutil detach /Volumes/KKF_OTT_Test -quiet || true
+          else
+            echo "KKF_OTT.dmg not in repo. Download via Safari over VNC and run xattr -cr on the .app."
+          fi
+          echo "VNC Ready! Connect now."
+          sleep 900
